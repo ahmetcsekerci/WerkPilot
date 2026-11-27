@@ -3,7 +3,6 @@ import { Card, Form, Input, Button, Typography, Alert, Space, Divider } from 'an
 import { UserOutlined, LockOutlined, SafetyOutlined, BankOutlined } from '@ant-design/icons';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../core/AuthContext';
-import { useTranslation } from '../../../core/LanguageContext';
 import { api } from '../../../core/api';
 
 const { Title, Text } = Typography;
@@ -15,7 +14,6 @@ interface SsoProvider {
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -47,7 +45,7 @@ export const LoginPage: React.FC = () => {
         return;
       }
       if (mfaStep && data?.error === 'invalid_grant') {
-        setError(t('auth.mfaInvalid', 'The verification code is invalid.'));
+        setError('The verification code is invalid.');
         return;
       }
       setError(data?.error_description || 'Login failed. Please check your credentials.');
@@ -58,7 +56,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="auth-bg">
+    <div className="auth-bg" lang="en">
       <Card className="auth-card glass-panel" variant="borderless">
         <Space direction="vertical" style={{ width: '100%', textAlign: 'center', marginBottom: 24 }}>
           <span
@@ -70,14 +68,14 @@ export const LoginPage: React.FC = () => {
           <Title level={3} style={{ margin: '14px 0 0 0', letterSpacing: 0.2 }}>WerkPilot</Title>
           <Text type="secondary" style={{ letterSpacing: 0.3 }}>
             {mfaStep
-              ? t('auth.mfaSubtitle', 'Enter the code from your authenticator app')
-              : t('auth.subtitle', 'Sign in to your workspace')}
+              ? 'Enter the code from your authenticator app'
+              : 'Sign in to your workspace'}
           </Text>
         </Space>
 
         {error && (
           <Alert
-            message={t('auth.failed', 'Authentication Failed')}
+            message="Authentication Failed"
             description={error}
             type="error"
             showIcon
@@ -86,8 +84,8 @@ export const LoginPage: React.FC = () => {
         )}
         {ssoError && !error && (
           <Alert
-            message={t('auth.ssoFailed', 'SSO sign-in failed')}
-            description={t(`auth.ssoError.${ssoError}`, ssoError)}
+            message="SSO sign-in failed"
+            description="Please try signing in again or use your email and password."
             type="warning"
             showIcon
             style={{ marginBottom: 24 }}
@@ -123,11 +121,11 @@ export const LoginPage: React.FC = () => {
           {mfaStep && (
             <Form.Item
               name="mfaCode"
-              rules={[{ required: true, message: t('auth.mfaCodeRequired', 'Enter your verification code') }]}
+              rules={[{ required: true, message: 'Enter your verification code' }]}
             >
               <Input
                 prefix={<SafetyOutlined className="site-form-item-icon" />}
-                placeholder={t('auth.mfaCode', 'Verification code')}
+                placeholder="Verification code"
                 autoFocus
                 autoComplete="one-time-code"
                 maxLength={16}
@@ -137,21 +135,21 @@ export const LoginPage: React.FC = () => {
 
           <Form.Item style={{ marginBottom: mfaStep ? 8 : undefined }}>
             <Button type="primary" htmlType="submit" style={{ width: '100%' }} loading={loading}>
-              {mfaStep ? t('auth.verify', 'Verify') : t('auth.signin', 'Sign In')}
+              {mfaStep ? 'Verify' : 'Sign In'}
             </Button>
           </Form.Item>
 
           {!mfaStep && (
             <div style={{ textAlign: 'right', marginTop: -8, marginBottom: 8 }}>
               <Button type="link" size="small" onClick={() => navigate('/forgot-password')}>
-                {t('auth.forgotLink', 'Forgot password?')}
+                Forgot password?
               </Button>
             </div>
           )}
 
           {mfaStep && (
             <Button type="link" block onClick={() => { setMfaStep(false); setError(null); }}>
-              {t('auth.backToLogin', 'Back to sign in')}
+              Back to sign in
             </Button>
           )}
         </Form>
@@ -159,7 +157,7 @@ export const LoginPage: React.FC = () => {
         {!mfaStep && ssoProviders.length > 0 && (
           <>
             <Divider plain style={{ margin: '8px 0 16px' }}>
-              <Text type="secondary" style={{ fontSize: 12 }}>{t('auth.or', 'or')}</Text>
+              <Text type="secondary" style={{ fontSize: 12 }}>or</Text>
             </Divider>
             <Space direction="vertical" style={{ width: '100%' }}>
               {ssoProviders.map(provider => (
@@ -170,11 +168,26 @@ export const LoginPage: React.FC = () => {
                   size="large"
                   onClick={() => { window.location.href = '/api/auth/sso/challenge'; }}
                 >
-                  {t('auth.continueWith', 'Continue with')} {provider.displayName}
+                  Continue with {provider.displayName}
                 </Button>
               ))}
             </Space>
           </>
+        )}
+        {!mfaStep && (
+          <Card size="small" title="Demo credentials" style={{ marginTop: 24 }}>
+            <Space direction="vertical" size={8} style={{ width: '100%' }}>
+              <Text type="secondary">Use this account to explore WerkPilot.</Text>
+              <div>
+                <Text strong>Email: </Text>
+                <Text code>admin@werkpilot.com</Text>
+              </div>
+              <div>
+                <Text strong>Password: </Text>
+                <Text code>Admin@123</Text>
+              </div>
+            </Space>
+          </Card>
         )}
       </Card>
     </div>
