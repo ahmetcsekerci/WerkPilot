@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Form, Input, Button, Typography, Alert, Space, Divider } from 'antd';
-import { UserOutlined, LockOutlined, SafetyOutlined, BankOutlined } from '@ant-design/icons';
+import { Card, Form, Input, Button, Typography, Alert, Space, Divider, message } from 'antd';
+import { UserOutlined, LockOutlined, SafetyOutlined, BankOutlined, CopyOutlined } from '@ant-design/icons';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../core/AuthContext';
 import { api } from '../../../core/api';
@@ -22,6 +22,16 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [mfaStep, setMfaStep] = useState(false);
   const [ssoProviders, setSsoProviders] = useState<SsoProvider[]>([]);
+  const [messageApi, messageContext] = message.useMessage();
+
+  const copyCredential = async (label: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      messageApi.success(`${label} copied!`);
+    } catch {
+      messageApi.error('Could not copy. Please select and copy the text manually.');
+    }
+  };
 
   const from = location.state?.from?.pathname || '/';
   const ssoError = searchParams.get('sso_error');
@@ -57,6 +67,8 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="auth-bg" lang="en">
+      {messageContext}
+      <div className="login-card-stack">
       <Card className="auth-card glass-panel" variant="borderless">
         <Space direction="vertical" style={{ width: '100%', textAlign: 'center', marginBottom: 24 }}>
           <span
@@ -174,26 +186,33 @@ export const LoginPage: React.FC = () => {
             </Space>
           </>
         )}
+      </Card>
         {!mfaStep && (
-          <Card size="small" title="Demo credentials" style={{ marginTop: 24 }}>
-            <Space direction="vertical" size={8} style={{ width: '100%' }}>
+          <Card className="auth-card glass-panel" variant="borderless" title="Demo credentials">
+            <Space direction="vertical" size={16} style={{ width: '100%' }}>
               <Text type="secondary">Use this account to explore WerkPilot.</Text>
-              <div>
-                <Text strong>Email: </Text>
-                <Text code copyable={{ text: 'admin@werkpilot.com', tooltips: ['Copy email', 'Copied!'] }}>
-                  admin@werkpilot.com
-                </Text>
-              </div>
-              <div>
-                <Text strong>Password: </Text>
-                <Text code copyable={{ text: 'Admin@123', tooltips: ['Copy password', 'Copied!'] }}>
-                  Admin@123
-                </Text>
-              </div>
+              {[
+                { label: 'Email', value: 'admin@werkpilot.com' },
+                { label: 'Password', value: 'Admin@123' },
+              ].map(({ label, value }) => (
+                <div className="demo-credential-row" key={label}>
+                  <div className="demo-credential-details">
+                    <Text type="secondary">{label}:</Text>
+                    <Text className="demo-credential-value" strong>{value}</Text>
+                  </div>
+                  <Button
+                    icon={<CopyOutlined />}
+                    aria-label={`Copy ${label.toLowerCase()}`}
+                    onClick={() => copyCredential(label, value)}
+                  >
+                    Copy
+                  </Button>
+                </div>
+              ))}
             </Space>
           </Card>
         )}
-      </Card>
+      </div>
     </div>
   );
 };

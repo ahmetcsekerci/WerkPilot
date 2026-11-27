@@ -410,3 +410,39 @@ body {
   box-shadow: var(--shadow-lg);
   animation: fadeInUp 0.4s var(--transition-base) both;
 }
+
+.login-card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(400px, 100%);
+  margin: 24px 16px;
+}
+
+.login-card-stack .auth-card {
+  width: 100%;
+}
+
+.demo-credential-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.demo-credential-details {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.demo-credential-value.ant-typography {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.demo-credential-row > .ant-btn {
+  flex-shrink: 0;
+}
