@@ -180,11 +180,15 @@ export const LoginPage: React.FC = () => {
               <Text type="secondary">Use this account to explore WerkPilot.</Text>
               <div>
                 <Text strong>Email: </Text>
-                <Text code>admin@werkpilot.com</Text>
+                <Text code copyable={{ text: 'admin@werkpilot.com', tooltips: ['Copy email', 'Copied!'] }}>
+                  admin@werkpilot.com
+                </Text>
               </div>
               <div>
                 <Text strong>Password: </Text>
-                <Text code>Admin@123</Text>
+                <Text code copyable={{ text: 'Admin@123', tooltips: ['Copy password', 'Copied!'] }}>
+                  Admin@123
+                </Text>
               </div>
             </Space>
           </Card>
