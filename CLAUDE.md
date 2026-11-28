@@ -1,9 +1,25 @@
-## graphify
+# Repository guidance
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+WerkPilot is the public product name. `OmniFlow` remains the internal solution,
+project and namespace prefix; do not rename it merely to match documentation.
 
-Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+Start with [README.md](README.md), [docs/architecture.md](docs/architecture.md)
+and [docs/review-guide.md](docs/review-guide.md). Verify behavior against the
+current source before adding feature, security, test-count or readiness claims.
+Keep implemented behavior separate from stored configuration and planned work.
+
+The repository is a proprietary portfolio project. Preserve the limited
+evaluation scope in [LICENSE](LICENSE), and do not add real credentials to
+configuration examples. Public demo defaults are intentional and documented.
+
+## Optional local code graph
+
+`graphify-out/` is generated locally and ignored by Git; it is not required to
+build, run or review the project. Do not assume a fresh clone contains it.
+
+If `graphify` is installed and `graphify-out/graph.json` exists, a scoped
+`graphify query "<question>"`, `graphify path "<A>" "<B>"` or
+`graphify explain "<concept>"` can help navigate the code. Use the generated
+wiki index if present; consult the larger graph report only when needed.
+Confirm graph findings against source because generated data can be stale.
+After source changes, refresh an existing graph with `graphify update .`.

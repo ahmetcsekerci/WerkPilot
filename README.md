@@ -1,247 +1,199 @@
-# WerkPilot — OmniFlow ESM
+# WerkPilot
 
-Multi-tenant Enterprise Service Management: an HRIS and a dynamic ITSM/ticketing
-platform in one application. Ticket types, forms, workflows and interface text
-are configured per tenant at runtime rather than compiled in.
+**Multi-tenant HR and IT service management, built with .NET 10 and React.**
 
-Built with .NET 10 (Clean Architecture, DDD, CQRS/MediatR, MassTransit,
-EF Core + PostgreSQL, OpenIddict) and React 19 + TypeScript + Ant Design.
+WerkPilot brings employee requests, IT support tickets and approval chains into
+one workspace. Tenant administrators can configure ticket fields, workflow
+transitions, role permissions, grid layouts and translation overrides at runtime.
 
-🚀 **You can check out the live demo here:** [https://werkpilot.duckdns.org](https://werkpilot.duckdns.org)
+This is a personal portfolio project by
+[Ahmet Sekerci](https://github.com/ahmetcsekerci), published for recruiters and
+technical reviewers. It demonstrates backend domain modeling, authorization,
+event-driven processing and a schema-driven React interface. The solution and
+source namespaces retain the earlier internal name **OmniFlow**.
 
----
+**[Live demo](https://werkpilot.duckdns.org/)** ·
+**[Review guide](docs/review-guide.md)** ·
+**[Architecture](docs/architecture.md)** ·
+**[Configuration](docs/configuration-secrets.md)**
 
-## Quick start
+## Try the demo
 
-Everything below works from a fresh clone. **No secrets, no API keys, no
-accounts to register** — every external integration is optional and ships
-disabled.
+Sign in with `admin@werkpilot.com` / `Admin@123` for the broadest view. These
+public demo credentials are also the defaults seeded into a fresh local database.
 
-### Option A — Docker (recommended)
+| Account | Seeded Identity roles | Password |
+|---|---|---|
+| `admin@werkpilot.com` | Administrator, HRAdmin, ITAgent, Requester, PlatformAdmin | `Admin@123` |
+| `bob@omniflow.com` | ITAgent | `Demo@12345` |
+| `charlie@omniflow.com` | HRAdmin | `Demo@12345` |
+| `alice@omniflow.com` | Requester | `Demo@12345` |
+
+Start with **Tickets**, open a ticket to inspect its workflow and audit trail,
+then explore **Ticket Templates** and **Human Resources**.
+The [review guide](docs/review-guide.md) includes direct routes and source links.
+Use fictional data in the shared demo. Its deployed version may lag behind this
+repository; the source describes the current implementation.
+
+## Implemented capabilities
+
+| Area | What the current implementation does |
+|---|---|
+| Ticketing | Template-defined fields, validated ticket creation, assignment, comments, attachments, state transitions and audit history. React Flow provides a visual workflow editor within the supported ticket states. |
+| Approvals | Sequential chains for tickets and leave requests, with specific-user, role and manager resolution, plus delegation. |
+| HR workspace | Employee directory and profiles, organization chart, leave, assets, expenses, onboarding checklists, personal goals, skills, certificates and training completion records. |
+| Tenant administration | Tenant provisioning, role/permission and service-desk visibility matrices, grid presentation overrides and translation overrides. |
+| AI-assisted triage | Advisory category/priority predictions, persisted separately from the ticket. Gemini is optional; unavailable calls fall back to keyword classification. |
+| Notifications and scheduling | In-app notifications with SignalR, optional email/Telegram delivery, scheduled SLA breach checks and cron-based email summaries. |
+| Analytics | Ticket status/priority distributions, volume trends, resolution and SLA indicators, and a ticket-status CSV endpoint. See the metric definitions in the review guide. |
+| Identity and operations | OpenIddict password/refresh/custom grants, TOTP MFA and recovery codes, optional external OIDC/LDAP, structured logs, health endpoints and OpenTelemetry instrumentation. |
+
+The reusable grid supports server-side paging, sorting, search and column
+filters. Grouping and CSV export, where enabled, operate on the **current page**.
+Some specialized screens use their own tables.
+
+This is an engineering demonstration with implemented workflows and documented
+boundaries, rather than a production-readiness claim. In particular, the separate
+form-designer and SLA-matrix screens persist configuration that is not yet wired
+into ticket creation and breach escalation. The template editor and base SLA
+configuration drive those paths today. Details are in
+[current scope and limitations](docs/review-guide.md#current-scope-and-limitations).
+
+## Technology and structure
+
+The backend is a layered monolith using Clean Architecture, CQRS handlers and
+domain behavior. It uses EF Core with PostgreSQL 17/JSONB, MediatR,
+FluentValidation, Stateless, ASP.NET Core Identity, OpenIddict, MassTransit and
+Quartz. The frontend uses React 19, TypeScript, Vite 8, Ant Design 6 and React Flow.
+
+| Directory | Responsibility |
+|---|---|
+| [`OmniFlow.Domain`](src/OmniFlow.Domain) | Entities, value objects, domain rules and event contracts; references MediatR.Contracts. |
+| [`OmniFlow.Application`](src/OmniFlow.Application) | Commands, queries, handlers, validation and service interfaces. |
+| [`OmniFlow.Infrastructure`](src/OmniFlow.Infrastructure) | EF Core, Identity, messaging, storage, scheduling and integrations. |
+| [`OmniFlow.Api`](src/OmniFlow.Api) | HTTP endpoints, authentication, SignalR hubs and dependency composition. |
+| [`omniflow-ui`](src/omniflow-ui) | React application, shared grid/form renderers and feature screens. |
+| [`tests`](tests) | xUnit application tests and HTTP integration tests using Testcontainers/PostgreSQL. |
+
+Tenant-owned entities derived from `AuditableEntity` receive tenant and
+soft-delete query filters. Platform, Identity and infrastructure records have
+different scopes; this is application-level isolation in a shared database.
+See [architecture](docs/architecture.md) for the boundaries and tradeoffs.
+
+## Run locally for evaluation
+
+The [license](LICENSE) permits local evaluation, including cloning, building,
+running and testing. Reuse and production use require separate permission.
+No third-party service account is required for the core demo.
+
+### Docker
+
+Requires Docker with Compose v2.
 
 ```bash
-git clone https://github.com/ahmet191/WerkPilot.git
+git clone https://github.com/ahmetcsekerci/WerkPilot.git
 cd WerkPilot
 docker compose up --build
 ```
 
-Then open **<http://localhost:5173>** and sign in with a demo account below.
-First boot applies migrations and seeds a demo tenant, so give it a moment.
+Startup applies database migrations and runs the demo seeder. The first build
+downloads packages and container images; allow time for the API to initialize.
 
-This brings up PostgreSQL, RabbitMQ, Mailpit (a local mail catcher), the API
-and the UI. Nothing leaves your machine.
-
-| Service | URL |
+| Service | Local address |
 |---|---|
 | UI | <http://localhost:5173> |
-| API | <http://localhost:5226> |
-| Mailpit (sent mail) | <http://localhost:8025> |
-| RabbitMQ management | <http://localhost:15672> (guest / guest) |
+| API Swagger UI (Development default) | <http://localhost:5226/swagger> |
+| API readiness | <http://localhost:5226/health/ready> |
+| Mailpit inbox | <http://localhost:8025> |
+| RabbitMQ management | <http://localhost:15672> (`guest` / `guest`) |
 
-Reset everything, including the database:
+Compose starts PostgreSQL, RabbitMQ, Mailpit, the API and the UI in Development
+mode. Its published ports and demo credentials are intended for a trusted local
+machine. The committed Development Gemini value is a placeholder: it can cause a
+failed outbound AI request before fallback. For local triage without that call,
+use the explicit empty-key override in the
+[configuration guide](docs/configuration-secrets.md#gemini-and-local-only-triage).
 
-```bash
-docker compose down -v
-```
+To stop the stack, run `docker compose down`. To also delete its database and
+upload volumes, run `docker compose down -v` **only when you want to discard the
+local demo data**.
 
-### Option B — Run locally
+### .NET and Vite
 
-Requires the **.NET 10 SDK**, **Node 24+**, and a PostgreSQL reachable at
-`localhost:5432` with the default `postgres` / `postgres` credentials (the
-compose file's `postgres` service will do: `docker compose up postgres`).
-
-```bash
-# terminal 1 — API on :5226
-dotnet run --project src/OmniFlow.Api
-
-# terminal 2 — UI on :5173
-cd src/omniflow-ui && npm ci && npm run dev
-```
-
-In `Development` the API uses the in-memory message transport, so RabbitMQ is
-not needed for this path. The Vite dev server proxies `/api`, `/connect` and
-`/hubs` to the API, so there is nothing to configure in the frontend.
-
----
-
-## Demo accounts
-
-Seeded into the demo tenant on first boot, one per role, so the permission
-model is explorable immediately.
-
-| Account | Role | Password |
-|---|---|---|
-| `admin@werkpilot.com` | Administrator + PlatformAdmin | `Admin@123` |
-| `bob@omniflow.com` | IT Agent | `Demo@12345` |
-| `charlie@omniflow.com` | HR Admin | `Demo@12345` |
-| `alice@omniflow.com` | Requester | `Demo@12345` |
-
-These are development seed data. They exist only in a database you created
-locally, and the seeder is the only thing that writes them — but do not point a
-public deployment at a database seeded this way without changing them first.
-
----
-
-## What's in it
-
-- **Dynamic ticketing** — ticket templates define their own fields, form layout
-  and state machine (Stateless). A visual workflow designer (React Flow) edits
-  transitions, guards and approval policies without a deploy.
-- **AI-assisted triage** — new tickets are classified for category and priority
-  by Google Gemini and the prediction is persisted per ticket. With no API key
-  it degrades to a keyword heuristic, so triage always returns a usable result;
-  predictions are advisory and never mutate a ticket on their own.
-- **Approval engine** — sequential, role- or manager-resolved approval chains
-  driving both tickets and leave requests, with delegation support.
-- **HRIS** — employees, departments, org chart, leave, assets and expense
-  claims, plus a self-service employee centre and HR depth: performance goals /
-  OKRs, a skills & certifications matrix, LMS training with assessment scoring,
-  and onboarding checklists.
-- **Analytics & reporting** — an executive KPI dashboard (SLA breach rate,
-  first-time resolution, 30-day volume trend, priority mix) and cron-scheduled
-  email reports, with CSV export from every analytics view.
-- **No-deploy admin studios** — department studio, a dynamic ticket-form
-  designer, an SLA escalation matrix, per-tenant permission and desk-visibility
-  matrices, and UI-schema (grid layout) and interface-text editors — all
-  configured at runtime.
-- **Multi-tenancy** — enforced by an EF Core global query filter on every
-  entity; tenants are provisioned from a platform console with their own
-  seeded baseline.
-- **Permission matrix** — a per-tenant role/permission grid materialized into
-  ASP.NET Core authorization policies at request time.
-- **Enterprise data grid** — server-side paging, sorting, multi-column
-  filtering, search, grouping and export across every list view.
-- **Notification centre** — in-app, SignalR-pushed, fanned out to email and
-  optionally Telegram.
-- **Durable messaging** — MassTransit with an EF Core transactional outbox, and
-  Quartz-scheduled SLA jobs backed by PostgreSQL.
-- **Auth** — OpenIddict (password / refresh / custom grants), TOTP MFA with
-  recovery codes, optional external OIDC SSO and optional LDAP.
-- **Localized, customizable interface** — English, Turkish and German out of the
-  box, with dark/light theming; any UI string can be reworded per tenant, and
-  shipped defaults stay in code so only overrides are stored.
-
-## Architecture
-
-```
-src/
-  OmniFlow.Domain/          entities, value objects, domain events — no dependencies
-  OmniFlow.Application/     CQRS handlers, validators, interfaces
-  OmniFlow.Infrastructure/  EF Core, Identity, messaging, integrations
-  OmniFlow.Api/             controllers, auth, SignalR hubs, composition root
-  omniflow-ui/              React 19 + Vite + TypeScript + Ant Design
-tests/
-  OmniFlow.Application.UnitTests/   handler and validator tests
-  OmniFlow.Api.IntegrationTests/    full HTTP tests on a disposable Postgres
-```
-
-Dependencies point inward: Infrastructure never references the web layer.
-
-## Tests
+Requires the **.NET 10 SDK**, **Node.js 24** (matching the frontend Docker build),
+and PostgreSQL 17. Start the database, or supply your own connection string:
 
 ```bash
-dotnet test                          # 93 tests (37 unit + 56 integration)
-cd src/omniflow-ui && npm run build  # type-check + production build
+docker compose up -d postgres
 ```
 
-Unit tests cover CQRS handlers and FluentValidation validators; integration
-tests exercise the full HTTP stack — auth, RBAC, multi-tenant isolation, ticket
-attachments, and the analytics/admin surfaces — against a real Postgres.
-
-Integration tests start a throwaway PostgreSQL via Testcontainers, so Docker
-must be running. CI runs the same commands on every push.
-
-## Optional integrations
-
-All disabled by default in `src/OmniFlow.Api/appsettings.json`. The application
-boots and runs fully without any of them; each is enabled by supplying config.
-
-| Integration | Enable with |
-|---|---|
-| AI ticket triage (Gemini) | `Gemini:ApiKey` — falls back to a keyword heuristic without it |
-| Email (SMTP) | `Email:Host` — already pointed at Mailpit under Docker |
-| External OIDC SSO | `Sso:Oidc:Enabled` + authority/client credentials |
-| LDAP / Active Directory | `Ldap:Enabled` + host and bind settings |
-| Telegram bot | `Telegram:BotToken` |
-| RabbitMQ | `Messaging:Transport=RabbitMq` (`InMemory` otherwise) |
-| OpenTelemetry export | `Otlp:Endpoint` |
-| S3-compatible storage | `Storage:Provider=S3` + `Storage:S3:*` (see below) |
-
-**Never put real credentials in `appsettings.json`** — it is committed. Use
-user secrets for local development:
+In one terminal, from the repository root:
 
 ```bash
-cd src/OmniFlow.Api
-dotnet user-secrets set "Telegram:BotToken" "..."
+# Empty key keeps ticket triage local; Development selects InMemory messaging.
+Gemini__ApiKey='' dotnet run --project src/OmniFlow.Api --launch-profile http
 ```
 
-or environment variables in production, where nested keys use a double
-underscore: `Telegram__BotToken`.
-
-## Production notes
-
-The containers are built to run **non-root** (API as uid 1654, UI as uid 101)
-and carry Docker `HEALTHCHECK`s. The UI's nginx listens on **8080** inside the
-container (an unprivileged user cannot bind 80); compose maps host `5173` to it,
-so the local URL is unchanged. When deploying the UI elsewhere, point the
-platform's ingress/target-port at **8080**.
-
-**File storage.** Ticket attachments default to the `Local` provider, which
-writes to `/app/storage` — durable only if that path is a mounted volume (the
-compose file mounts the `uploads` volume there). For portable durable storage,
-use the `S3` provider against AWS or any S3-compatible endpoint (MinIO):
-
-```
-Storage__Provider=S3
-Storage__S3__ServiceUrl=http://minio:9000   # omit for real AWS (uses Region)
-Storage__S3__BucketName=werkpilot-uploads
-Storage__S3__AccessKey=...
-Storage__S3__SecretKey=...
-```
-
-`docker compose --profile s3 up` starts a local MinIO to try it against.
-
-**Certificates.** Outside `Development`, OpenIddict requires real signing and
-encryption certificates (the API refuses to start without them). Generate a
-demo pair and point config at them:
+In another terminal:
 
 ```bash
-scripts/generate-certs.sh ./certs
-# then set OpenIddict__SigningCertificate__Path, __Password, and the
-# EncryptionCertificate equivalents (mount ./certs into the container)
+cd src/omniflow-ui
+npm ci
+npm run dev
 ```
 
-Swagger is served only when `Swagger:Enabled=true` (defaults on in Development,
-off otherwise), so a demo left in Development mode still won't expose the API
-explorer unless you opt in.
+The default Development connection is `localhost:5432`, database `OmniFlowDb`,
+user/password `postgres` / `postgres`. RabbitMQ is unnecessary for this path;
+Quartz still uses PostgreSQL. Vite proxies `/api`, `/connect` and `/hubs` to
+`http://localhost:5226`. Email delivery needs SMTP configuration or Mailpit.
 
-## Engineering Methodology & Author
+## Build and tests
 
-**Author & System Architecture:** [Ahmet Sekerci](https://github.com/ahmet191)
+```bash
+dotnet build OmniFlow.slnx
+dotnet test tests/OmniFlow.Application.UnitTests/OmniFlow.Application.UnitTests.csproj
 
-WerkPilot was designed and built as a modern showcase of **AI-assisted enterprise software engineering**:
-- **System Architecture & Governance:** Core architectural decisions (Clean Architecture, DDD, multi-tenant isolation, dynamic schema engines, OpenIddict OAuth2/OIDC, and event-driven patterns with MassTransit) were modeled and governed by Ahmet Sekerci.
-- **AI Collaboration:** Implementation, test suite generation, and component scaffolding were executed in tight collaboration with **Claude Code** and AI agentic workflows.
-- **Modern AI Workflow:** This repository demonstrates how strong software architecture, domain modeling, and hands-on direction combined with state-of-the-art AI tools produce robust, enterprise-ready platforms at high velocity.
+# Requires a running Docker daemon: starts disposable PostgreSQL containers.
+dotnet test tests/OmniFlow.Api.IntegrationTests/OmniFlow.Api.IntegrationTests.csproj
 
----
+cd src/omniflow-ui
+npm ci
+npm run build
+npm run lint
+```
 
-## License
+Tests cover application validation, grid behavior, workflows and HR handlers,
+plus HTTP authentication, permissions, tenant isolation, attachments,
+notifications and admin configuration. Test discovery provides the current count;
+no fixed count or coverage percentage is asserted here.
 
-**Proprietary — all rights reserved © Ahmet Sekerci.**
+GitHub Actions workflow files have been removed. These are **manual local
+checks**, not checks that currently run on every push. Dependabot configuration
+remains in [`.github/dependabot.yml`](.github/dependabot.yml).
 
-This repository is published **solely as a portfolio and evaluation piece** — to
-demonstrate the author's engineering work to prospective employers and
-reviewers. It is **not** open-source.
+## Configuration and deployment
 
-You may **view and read** the source for personal evaluation only. You may **not**
-fork, clone for reuse, copy, modify, redistribute, publish, sublicense, sell,
-or otherwise use it — in whole or in part — for any commercial, for-profit, or
-production purpose, nor incorporate any part of it into another work. Making the
-source publicly visible grants **no** license or usage right of any kind.
+[Configuration and secrets](docs/configuration-secrets.md) documents the actual
+defaults, optional integrations, storage, certificates and observability stack.
+The provided Compose stack is for evaluation. The seeder runs in every
+environment, so changing the environment name alone does not remove demo data
+or public accounts.
 
-For purchase or licensing enquiries, please
-[contact the author](https://github.com/ahmet191).
+## Author and development approach
 
-See [LICENSE](LICENSE). Security policy: [SECURITY.md](SECURITY.md).
+**[Ahmet Sekerci](https://github.com/ahmetcsekerci)** — project direction,
+architecture, domain modeling and implementation review.
 
+Development used AI assistance, including Claude Code, for implementation,
+scaffolding, tests and documentation. The repository is presented for review of
+the resulting code and engineering decisions; AI assistance is part of the
+development process, separate from the optional Gemini ticket-triage feature.
+
+## License and feedback
+
+Copyright © 2026 Ahmet Sekerci. This is a **proprietary portfolio project** with
+limited local evaluation permission, not an open-source release. See
+[LICENSE](LICENSE) for the full terms.
+
+For feedback, see [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues
+privately as described in [SECURITY.md](SECURITY.md).
