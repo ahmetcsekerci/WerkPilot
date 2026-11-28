@@ -1,5 +1,7 @@
 # WerkPilot
 
+## 🚀 [Live Demo — werkpilot.duckdns.org](https://werkpilot.duckdns.org/)
+
 **Multi-tenant HR and IT service management, built with .NET 10 and React.**
 
 WerkPilot brings employee requests, IT support tickets and approval chains into
@@ -12,7 +14,6 @@ technical reviewers. It demonstrates backend domain modeling, authorization,
 event-driven processing and a schema-driven React interface. The solution and
 source namespaces retain the earlier internal name **OmniFlow**.
 
-**[Live demo](https://werkpilot.duckdns.org/)** ·
 **[Review guide](docs/review-guide.md)** ·
 **[Architecture](docs/architecture.md)** ·
 **[Configuration](docs/configuration-secrets.md)**
