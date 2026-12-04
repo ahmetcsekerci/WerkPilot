@@ -16,7 +16,7 @@
     "@microsoft/signalr": "^10.0.0",
     "@xyflow/react": "^12.11.2",
     "antd": "^6.5.0",
-    "axios": "^1.18.1",
+    "axios": "^1.21.1",
     "jwt-decode": "^4.0.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.7",
